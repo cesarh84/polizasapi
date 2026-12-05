@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using polizas_api.Datos;
 using polizas_api.Entidades;
+using polizas_api.Interfaces;
 using polizas_api.Servicios;
 
 namespace polizas_api.Controllers
@@ -14,11 +15,14 @@ namespace polizas_api.Controllers
     {
         private readonly ApplicationDbContext context;
         private readonly IServicioUsuarios servicioUsuarios;
+        private readonly IPolizasService repositorioPolizas;
 
-        public PolizasController(ApplicationDbContext context, IServicioUsuarios servicioUsuarios)
+        public PolizasController(ApplicationDbContext context, IServicioUsuarios servicioUsuarios,
+            IPolizasService repositorioPolizas)
         {
             this.context = context;
             this.servicioUsuarios = servicioUsuarios;
+            this.repositorioPolizas = repositorioPolizas;
         }
 
         [HttpGet]
@@ -31,10 +35,7 @@ namespace polizas_api.Controllers
         [HttpGet("{id:int}")] //api/polizas/id
         public async Task<ActionResult<Poliza>> Get(int id)
         {
-            var poliza = await context.Polizas
-                .Include(x => x.Cliente)
-                .Include(x => x.Usuario)
-                .FirstOrDefaultAsync(x => x.Id == id);
+            var poliza = await repositorioPolizas.ObtenerPolizas(id);   
             if (poliza == null)
             {
                 return NotFound();
@@ -45,61 +46,19 @@ namespace polizas_api.Controllers
         [HttpPost]
         public async Task<ActionResult> Post(Poliza poliza)
         {
-            var existeCliente = await context.Clientes.AnyAsync(x => x.Id == poliza.ClienteId);
-            if (!existeCliente)
-            {
-                return BadRequest($"El cliente de la poliza id {poliza.Id} no existe");
-            }
-
-            var usuario = await servicioUsuarios.ObtenerUsuario();
-
-            if (usuario == null)
-            {
-                return NotFound();
-            }
-            
-            poliza.UsuarioId = usuario.Id;
-            context.Add(poliza);
-            await context.SaveChangesAsync();
-            return Ok();
+            return await repositorioPolizas.AgregarPoliza(poliza);
         }
 
         [HttpPut("{id:int}")] //api/polizas/id
         public async Task<ActionResult> Put(Poliza poliza, int id)
         {
-            if (poliza.Id != id)
-            {
-                return BadRequest("Los ids deben de coincidir.");
-            }
-
-            var existeCliente = await context.Clientes.AnyAsync(x => x.Id == poliza.ClienteId);
-            if (!existeCliente)
-            {
-                return BadRequest($"El cliente de la poliza id {poliza.Id} no existe");
-            }
-
-            var usuario = await servicioUsuarios.ObtenerUsuario();
-
-            if (poliza.UsuarioId != usuario!.Id)
-            {
-                return Forbid();
-            }
-
-            context.Update(poliza);
-            await context.SaveChangesAsync();
-            return Ok();
+            return await repositorioPolizas.ActualizarPoliza(poliza, id);   
         }
 
         [HttpDelete("{id:int}")] //api/polizas/id
         public async Task<ActionResult> Delete(int id)
         {
-
-            var registrosBorrados = await context.Polizas.Where(x => x.Id == id).ExecuteDeleteAsync();
-            if (registrosBorrados == 0)
-            {
-                return NotFound();
-            }
-            return Ok();
+            return await repositorioPolizas.EliminarPoliza(id);
         }
     }
 }

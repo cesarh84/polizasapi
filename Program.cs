@@ -2,6 +2,8 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using polizas_api.Datos;
+using polizas_api.Interfaces;
+using polizas_api.Repositorios;
 using polizas_api.Servicios;
 using System.Text.Json.Serialization;
 
@@ -24,6 +26,9 @@ builder.Services.AddIdentityCore<IdentityUser>()
 builder.Services.AddScoped<UserManager<IdentityUser>>();
 builder.Services.AddScoped<SignInManager<IdentityUser>>();
 builder.Services.AddTransient<IServicioUsuarios, ServicioUsuarios>();
+
+builder.Services.AddScoped<IClientesService, RepositorioClientes>();
+builder.Services.AddScoped<IPolizasService, RepositorioPolizas>();
 
 builder.Services.AddHttpContextAccessor();
 
